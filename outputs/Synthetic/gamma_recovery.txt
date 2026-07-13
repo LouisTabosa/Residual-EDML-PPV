@@ -1,0 +1,2 @@
+True gamma = 0.001
+Recovered gamma (Scenario B) = 0.001003

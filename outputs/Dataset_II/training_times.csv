@@ -1,0 +1,15 @@
+experiment,model,time_s
+RS | base,Empirical,0.0
+RS | base,ANN,9.9
+RS | base,SVR,0.7
+RS | base,XGBoost,3.31
+RS | base,ANN+EDML,8.53
+RS | base,SVR+EDML,0.7
+RS | base,XGBoost+EDML,3.11
+RS | base+coords,Empirical,0.0
+RS | base+coords,ANN,9.79
+RS | base+coords,SVR,0.49
+RS | base+coords,XGBoost,3.45
+RS | base+coords,ANN+EDML,9.12
+RS | base+coords,SVR+EDML,0.51
+RS | base+coords,XGBoost+EDML,3.58

@@ -1,0 +1,36 @@
+condition,model,time_s
+Scenario A | RS,Empirical,0.0
+Scenario A | RS,ANN,23.06
+Scenario A | RS,SVR,11.47
+Scenario A | RS,XGBoost,4.05
+Scenario A | RS,ANN+EDML,11.29
+Scenario A | RS,SVR+EDML,11.77
+Scenario A | RS,XGBoost+EDML,3.8
+Scenario B | RS,Empirical,0.0
+Scenario B | RS,ANN,20.74
+Scenario B | RS,SVR,11.22
+Scenario B | RS,XGBoost,3.96
+Scenario B | RS,ANN+EDML,11.15
+Scenario B | RS,SVR+EDML,11.47
+Scenario B | RS,XGBoost+EDML,3.9
+Scenario B | extrapolation,Empirical,0.0
+Scenario B | extrapolation,ANN,21.45
+Scenario B | extrapolation,SVR,7.48
+Scenario B | extrapolation,XGBoost,3.83
+Scenario B | extrapolation,ANN+EDML,9.56
+Scenario B | extrapolation,SVR+EDML,7.23
+Scenario B | extrapolation,XGBoost+EDML,3.75
+RS | base,Empirical,0.0
+RS | base,ANN,7.96
+RS | base,SVR,1.17
+RS | base,XGBoost,3.1
+RS | base,ANN+EDML,3.36
+RS | base,SVR+EDML,1.14
+RS | base,XGBoost+EDML,3.1
+RS | base+coords,Empirical,0.0
+RS | base+coords,ANN,7.71
+RS | base+coords,SVR,0.6
+RS | base+coords,XGBoost,3.66
+RS | base+coords,ANN+EDML,5.17
+RS | base+coords,SVR+EDML,0.6
+RS | base+coords,XGBoost+EDML,3.76
