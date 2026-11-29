@@ -38,7 +38,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import KFold, train_test_split
 
-from models import (make_ann, make_svr, tune, tune_xgb, coupling_ftest, metrics,
+from models import (make_ann, make_svr, tune, tune_xgb, coupling_ftest, metrics, empirical_ols,
                     mahalanobis_mask, MODEL_NAMES, COLORS, MARKERS, bar_offsets, dot_rows,
                     plot_obs_vs_pred, plot_residuals, plot_summary)
 
@@ -237,7 +237,7 @@ def run_random_split(df, feat, target=TARGET):
 
     out = {}
     t0=time.perf_counter()
-    emp=LinearRegression().fit(X_emp[itr],y[itr])
+    emp=empirical_ols(feat.cols_emp).fit(X_emp[itr],y[itr])  # gamma >= 0 (Sec. 2.1)
     ye_te=emp.predict(X_emp[ite]); ye_tr=emp.predict(X_emp[itr])
     out["Empirical"]={**metrics(y[ite],ye_te),"y_pred":ye_te,"y_obs":y[ite],
                       "time_s":time.perf_counter()-t0}
@@ -297,7 +297,7 @@ def run_lobo(df, feat, target=TARGET):
     preds={m:[] for m in MODEL_NAMES}; obs=[]; bacc=[]; sd_acc=[]
     for bh in blasts:
         mte=bids==bh; mtr=~mte
-        emp=LinearRegression().fit(X_emp[mtr],y[mtr])
+        emp=empirical_ols(feat.cols_emp).fit(X_emp[mtr],y[mtr])  # gamma >= 0 (Sec. 2.1)
         ye_te=emp.predict(X_emp[mte]); ye_tr=emp.predict(X_emp[mtr])
         ann=tune_ann(X_ml[mtr],y[mtr]); svr=tune_svr(X_ml[mtr],y[mtr])  # nested CV: re-tune per fold
         res_tr=y[mtr]-ye_tr
@@ -516,7 +516,7 @@ def run_simpson_diagnostic(df):
     pd.DataFrame(gamma_rows).to_csv(f"{OUT_DIR}/simpson_gamma.csv",index=False)
 
     # Simpson's paradox figure — two panels; the regime-resolved gamma values
-    # (former panel c) are reported in the manuscript text with uncertainties
+    # are reported in the manuscript text with uncertainties
     logSD=np.log10(df["SD"].values); logPVS=np.log10(df[TARGET].values)
     # SD-domain slopes feeding the hinge (manuscript reports β = -slope)
     sl_glob=stats.linregress(logSD,logPVS).slope

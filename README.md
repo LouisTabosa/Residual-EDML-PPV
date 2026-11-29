@@ -2,7 +2,7 @@
 
 Reproducible code for the article *"When Does Machine Learning Improve on
 Empirical Peak-Particle-Velocity Models? A Residual Empirical-Driven Formulation
-and the Role of Evaluation Protocols"*, in preparation for submission to the
+and the Role of Evaluation Protocols"*, submitted to the
 *International Journal of Rock Mechanics and Mining Sciences* (IJRMMS).
 It predicts Peak Particle Velocity (PPV) from rock-blasting parameters and
 benchmarks **seven models** under both random-split and group-aware
@@ -24,11 +24,25 @@ The EDML variants predict only the *residual* of the empirical power law
 ├── 02_dataset02_analysis.py   # Dataset II — single iron-ore mine (Brazil), near/far field
 ├── synthetic_study.py         # controlled synthetic scenarios A, B, B-extrapolation, C
 ├── 03_shap_analysis.py        # SHAP feature attribution (all 7 models, 3 datasets)
+├── extended_core.py           # shared core of the extended analyses (10–19): datasets,
+│                              #   extended model roster, fold evaluation, scoring
+├── 10_extended_benchmark.py   # classical baselines (USBM, A–H, General, CMRI), piecewise
+│                              #   empirical, input-feature EDML; near/far by SD_cut
+├── 11_spatial_block_cv.py     # spatial block CV (DI, DII, Scenarios C and D)
+├── 12_few_shot.py             # few-shot recalibration at a held-out site (DI, Scenario C)
+├── 13_interpretability_physics.py  # permutation/ablation, ALE + conditional importance of H,
+│                              #   monotonicity diagnostics
+├── 14_regimes_and_trees.py    # SD_cut sensitivity, breakpoint bootstrap, LOSO error decomposition
+├── 15_hparam_sensitivity.py   # SVR / SVR+EDML over the 45-config grid; nested-CV selections
+├── 16_dataset_comparison.py   # distributions, KS statistics, residual ICC of the two datasets
+├── 17_bias_variance.py        # bias–variance decomposition on Scenario B
+├── 18_extrapolation_edml_input.py  # residual vs input-feature EDML under extrapolation
+├── 19_article_figures.py      # vector PDFs of the manuscript figures
 ├── data/
 │   ├── Dataset_01.xlsx        # public (Hammed et al. 2018, Data in Brief)
 │   └── Dataset_02.xlsx        # de-identified data, bundled here (see Data availability)
 ├── requirements.txt           # pinned Python dependencies
-└── outputs/                   # pre-generated CSV tables + figures (also regenerated on each run)
+└── outputs/                   # created on the first run: CSV tables + figures (not versioned)
 ```
 
 Each script discovers its own location (`__file__`), so the repository runs from
@@ -48,20 +62,37 @@ venv/bin/python 01_dataset01_analysis.py   # ~10–20 min -> outputs/Dataset_I/
 venv/bin/python 02_dataset02_analysis.py   # ~30–40 min -> outputs/Dataset_II/
 venv/bin/python synthetic_study.py         # ~10–15 min -> outputs/Synthetic/
 venv/bin/python 03_shap_analysis.py        # ~3–25 min  -> outputs/SHAP/
+# extended analyses -> outputs/Extended/
+venv/bin/python 10_extended_benchmark.py DI    # and: ... DII
+venv/bin/python 11_spatial_block_cv.py
+venv/bin/python 12_few_shot.py
+venv/bin/python 13_interpretability_physics.py
+venv/bin/python 14_regimes_and_trees.py
+venv/bin/python 15_hparam_sensitivity.py
+venv/bin/python 16_dataset_comparison.py
+venv/bin/python 17_bias_variance.py
+venv/bin/python 18_extrapolation_edml_input.py
+venv/bin/python 19_article_figures.py      # -> outputs/Article_figures/
 ```
+
+**Empirical anchor with γ ≥ 0.** Whenever the empirical design contains the
+linear distance term (`D`, Dataset II), it is fitted by `models.AttenuationOLS`
+under the physical constraint γ ≥ 0 (β₃ ≤ 0 on raw D). With a single inequality
+constraint the least-squares solution is exact: the unconstrained fit is kept if
+admissible, otherwise the model is refitted without `D`. The constraint is active
+on the base features of Dataset II and never with coordinates. The attenuation
+grid search and the Simpson diagnostic (`simpson_gamma.csv`, `sdcut_gamma.csv`)
+remain unconstrained on purpose, since they measure the sign of γ.
 
 Timings are indicative single-machine wall-clock values and vary substantially
 with hardware.
 
-The analysis scripts emit a superset of granular PNGs (more panels than the
-paper shows), named `fig_<description>.png`. Every figure panel underlying the
-article ships pre-generated in `outputs/`, alongside the CSV tables, so readers
-can inspect each panel at full resolution without re-running anything;
-`outputs/Article_figures/` additionally collects the exact figure files
-included in the manuscript (vector PDFs regenerated from this same pipeline and
-its cached outputs, restyled for the manuscript layout, plus the PNG panels of
-the instrumentation figure); file names follow the figure numbers in the paper
-(`fig01a`–`fig14`, with letter suffixes for multi-panel figures).
+The repository ships only the code and the input data. Every script writes its
+CSV tables and figures to a subfolder of `outputs/`, which is created on the
+first run and is not versioned. The analysis scripts emit a superset of granular
+PNGs (more panels than the paper shows), named `fig_<description>.png`.
+Scripts 14 and 19 read the cached results of earlier scripts, so the scripts
+should be run in the order listed above.
 
 The SHAP script computes feature attributions for all seven models on the three
 datasets (TreeExplainer for the gradient-boosted models, KernelSHAP for the kernel
@@ -103,7 +134,7 @@ Python 3.12+ (tested on 3.14) with the packages pinned in `requirements.txt`
 
 ## Citation
 
-Companion code to a manuscript for submission to the *International Journal of
+Companion code to a manuscript submitted to the *International Journal of
 Rock Mechanics and Mining Sciences* (IJRMMS). The full citation and DOI will be
 added upon publication.
 

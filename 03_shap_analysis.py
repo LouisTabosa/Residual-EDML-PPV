@@ -52,7 +52,7 @@ from sklearn.svm import SVR
 from sklearn.metrics import mean_squared_error
 from xgboost import XGBRegressor
 
-from models import (RANDOM_STATE, MODEL_NAMES, COLORS, tune_xgb)
+from models import (RANDOM_STATE, MODEL_NAMES, COLORS, tune_xgb, empirical_ols)
 
 warnings.filterwarnings("ignore")
 np.random.seed(RANDOM_STATE)
@@ -261,7 +261,7 @@ def analyse(spec):
     # Fit the 7 models on the full dataset (+coords config). EDML variants
     # learn the residual of the empirical baseline (which itself includes the
     # coordinate columns linearly, as in scripts 01/02).
-    emp = LinearRegression().fit(X_emp, y)
+    emp = empirical_ols(spec.cols_emp).fit(X_emp, y)  # gamma >= 0 when D is present
     res = y - emp.predict(X_emp)
     print("  fitting models ...", "(FAST)" if FAST else "(tuned)")
     ann, svr, xgb = fit_ann(X_ml, y), fit_svr(X_ml, y), fit_xgb(X_ml, y)

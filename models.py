@@ -45,6 +45,47 @@ MARKERS = {"Empirical": "o", "ANN": "s", "SVR": "v", "ANN+EDML": "^",
            "SVR+EDML": "D", "XGBoost": "P", "XGBoost+EDML": "X"}
 
 
+# =====================================================================
+# Empirical anchor: OLS with the physical sign constraint gamma >= 0
+# =====================================================================
+class AttenuationOLS:
+    """OLS for log PPV = b0 + a log Q - b log D - (gamma/ln10) D with gamma >= 0,
+    i.e. the coefficient of the raw-distance column (index `d_idx`) is <= 0.
+    With a single inequality constraint the KKT solution is exact: if the
+    unconstrained coefficient is admissible it is kept; otherwise the constraint
+    is active and the model is refitted with that coefficient fixed at zero.
+    Exposes coef_ / intercept_ like sklearn's LinearRegression (SHAP-compatible)."""
+    def __init__(self, d_idx):
+        self.d_idx = d_idx
+    def fit(self, X, y):
+        from sklearn.linear_model import LinearRegression
+        X = np.asarray(X, float)
+        m = LinearRegression().fit(X, y)
+        coef, b0 = m.coef_.copy(), m.intercept_
+        self.constraint_active_ = bool(coef[self.d_idx] > 0)
+        if self.constraint_active_:
+            keep = [j for j in range(X.shape[1]) if j != self.d_idx]
+            m = LinearRegression().fit(X[:, keep], y)
+            coef = np.zeros(X.shape[1]); coef[keep] = m.coef_; b0 = m.intercept_
+        self.coef_, self.intercept_ = coef, float(b0)
+        return self
+    def predict(self, X):
+        return np.asarray(X, float) @ self.coef_ + self.intercept_
+
+
+D_LIN_NAMES = ("Dist", "D")
+
+
+def empirical_ols(cols_emp):
+    """Empirical-anchor estimator for a column list: sign-constrained OLS when a
+    raw-distance (anelastic) column is present, plain OLS otherwise."""
+    from sklearn.linear_model import LinearRegression
+    for name in D_LIN_NAMES:
+        if name in cols_emp:
+            return AttenuationOLS(list(cols_emp).index(name))
+    return LinearRegression()
+
+
 def metrics(yt, yp):
     return {"RMSE": float(np.sqrt(mean_squared_error(yt, yp))),
             "MAE": float(mean_absolute_error(yt, yp)),
@@ -145,7 +186,7 @@ def bar_offsets(n, w):
 
 
 def dot_rows(ax, groups, fmt="{:.2f}", show_ylabels=True,
-             label_fs=9.5, val_fs=8.5, title_fs=10.0):
+             label_fs=9.5, val_fs=8.5, title_fs=10.0, ms=6.0, title_box=True):
     """Cleveland dot plot: one horizontal row per model within titled groups.
 
     groups: list of (title, {model_name: value}) in display order. Models keep
@@ -158,13 +199,13 @@ def dot_rows(ax, groups, fmt="{:.2f}", show_ylabels=True,
             ax.text(0.01, y, title, transform=ax.get_yaxis_transform(),
                     ha="left", va="center", fontsize=title_fs,
                     fontweight="bold", color="0.15", zorder=6,
-                    bbox=dict(facecolor="white", edgecolor="none", pad=1.2))
+                    bbox=dict(facecolor="white", edgecolor="none", pad=1.2) if title_box else None)
             y -= 1.0
         for m in MODEL_NAMES:
             v = vals[m]
             ax.axhline(y, color="0.88", lw=0.7, zorder=1)
             if np.isfinite(v):
-                ax.plot([v], [y], marker=MARKERS[m], ms=6.0, color=COLORS[m],
+                ax.plot([v], [y], marker=MARKERS[m], ms=ms, color=COLORS[m],
                         mec="black", mew=0.4, ls="none", zorder=3)
                 ax.annotate(fmt.format(v), (v, y), xytext=(6, 0),
                             textcoords="offset points", va="center", ha="left",
